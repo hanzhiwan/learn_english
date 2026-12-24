@@ -2040,44 +2040,64 @@ code {
 
 /* ---------- Reader ---------- */
 
+.reader-page {
+  max-width: 1280px;
+}
+
 .reader-head {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 18px;
-  margin-bottom: 20px;
+  gap: 14px 24px;
+  margin-bottom: 24px;
   flex-wrap: wrap;
 }
 
 .reader-head-main {
   min-width: 0;
-  flex: 1;
+  flex: 1 1 420px;
 }
 
 .reader-head h1 {
-  font-size: 24px;
-  margin: 8px 0 2px;
+  font-size: 28px;
+  line-height: 1.25;
+  margin: 10px 0 4px;
+  letter-spacing: -0.3px;
 }
 
 .reader-title-zh {
-  margin: 0 0 8px;
+  margin: 0 0 10px;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 15px;
+}
+
+.reader-head .article-badges {
+  gap: 8px;
+}
+
+.reader-head .head-actions {
+  gap: 10px 12px;
+}
+
+.reader-head .head-actions .btn {
+  padding: 10px 18px;
 }
 
 .reader-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 330px;
-  gap: 18px;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  gap: 28px;
   align-items: start;
 }
 
 .reader-main {
-  padding: 30px 34px;
+  --reader-fs: 19px;
+  --reader-measure: calc(var(--reader-fs) * 34);
+  padding: 42px 50px 46px;
 }
 
 .rd-para {
-  margin-bottom: 22px;
+  margin-bottom: calc(var(--reader-fs) * 1.45);
 }
 
 .rd-para:last-child {
@@ -2085,12 +2105,14 @@ code {
 }
 
 .rd-para-en {
-  margin: 0;
-  font-size: 17px;
-  line-height: 2;
+  margin: 0 auto;
+  max-width: var(--reader-measure);
+  font-size: var(--reader-fs);
+  line-height: 1.9;
   color: #232a3d;
   font-family: Georgia, 'Times New Roman', 'Songti SC', serif;
   letter-spacing: 0.1px;
+  text-wrap: pretty;
 }
 
 .rd-word {
@@ -2118,24 +2140,25 @@ code {
 }
 
 .rd-para-zh {
-  margin: 10px 0 0;
-  font-size: 14px;
+  margin: 12px auto 0;
+  max-width: var(--reader-measure);
+  font-size: 15px;
   color: var(--muted);
   line-height: 1.8;
   background: #f7f8fc;
-  padding: 10px 14px;
+  padding: 12px 16px;
   border-radius: 10px;
   border-left: 3px solid #c7d2fe;
 }
 
 .lookup-panel {
   position: sticky;
-  top: 24px;
+  top: 28px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 20px;
-  max-height: calc(100vh - 48px);
+  gap: 14px;
+  padding: 22px;
+  max-height: calc(100vh - 56px);
   overflow-y: auto;
 }
 
@@ -2145,28 +2168,28 @@ code {
 
 .lookup-empty {
   text-align: center;
-  padding: 26px 8px;
+  padding: 34px 10px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   color: #98a2b3;
 }
 
 .lookup-empty h3 {
   margin: 4px 0 0;
   color: var(--ink);
-  font-size: 16px;
+  font-size: 17px;
 }
 
 .lookup-empty p {
   margin: 0;
-  font-size: 13.5px;
-  line-height: 1.65;
+  font-size: 14px;
+  line-height: 1.7;
 }
 
 .lookup-ai-hint {
-  padding-top: 8px;
+  padding-top: 10px;
   border-top: 1px dashed var(--line);
   width: 100%;
 }
@@ -2179,7 +2202,7 @@ code {
 }
 
 .lookup-word {
-  font-size: 26px;
+  font-size: 28px;
   font-weight: 800;
   line-height: 1.2;
   word-break: break-word;
@@ -2187,29 +2210,29 @@ code {
 
 .lookup-phonetic {
   color: var(--muted);
-  font-size: 14px;
-  margin-top: 2px;
+  font-size: 15px;
+  margin-top: 3px;
 }
 
 .lookup-lemma {
   color: var(--muted);
-  font-size: 12.5px;
-  margin-top: 2px;
+  font-size: 13px;
+  margin-top: 3px;
 }
 
 .lookup-entry {
   background: #f7f8fc;
   border-radius: 12px;
-  padding: 12px 14px;
+  padding: 14px 16px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
 }
 
 .lookup-meaning {
-  font-size: 15px;
+  font-size: 15.5px;
   font-weight: 600;
-  line-height: 1.55;
+  line-height: 1.6;
   color: #232a3d;
 }
 
@@ -2218,12 +2241,12 @@ code {
 }
 
 .lookup-miss {
-  font-size: 13.5px;
+  font-size: 14px;
   color: #b45309;
   background: var(--amber-50);
   border-radius: 10px;
-  padding: 10px 12px;
-  line-height: 1.55;
+  padding: 12px 14px;
+  line-height: 1.6;
 }
 
 .lookup-miss a {
@@ -2241,10 +2264,10 @@ code {
 }
 
 .lookup-label {
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 600;
   color: var(--muted);
-  margin-bottom: 4px;
+  margin-bottom: 6px;
   display: flex;
   align-items: center;
   gap: 4px;
@@ -2252,11 +2275,11 @@ code {
 
 .lookup-context p {
   margin: 0;
-  font-size: 13.5px;
+  font-size: 14px;
   color: #475467;
-  line-height: 1.6;
+  line-height: 1.65;
   border-left: 3px solid #dfe4f2;
-  padding-left: 10px;
+  padding-left: 12px;
   font-style: italic;
 }
 
@@ -3281,11 +3304,66 @@ code {
 
 /* ---------- Responsive ---------- */
 
-@media (max-width: 1240px) {
-  .reader-layout {
-    grid-template-columns: minmax(0, 1fr) 300px;
+@media (min-width: 1680px) {
+  .reader-page {
+    max-width: 1360px;
   }
 
+  .reader-layout {
+    grid-template-columns: minmax(0, 1fr) 400px;
+    gap: 32px;
+  }
+
+  .reader-head h1 {
+    font-size: 30px;
+  }
+
+  .reader-main {
+    padding: 48px 58px 52px;
+  }
+}
+
+@media (max-width: 1439px) {
+  .reader-page {
+    max-width: 1120px;
+  }
+
+  .reader-layout {
+    grid-template-columns: minmax(0, 1fr) 330px;
+    gap: 20px;
+  }
+
+  .reader-main {
+    --reader-fs: 18px;
+    padding: 34px 38px 38px;
+  }
+}
+
+@media (max-width: 1220px) {
+  .reader-layout {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+
+  .reader-main {
+    padding: 30px 32px 34px;
+  }
+
+  .lookup-panel {
+    position: static;
+    max-height: none;
+    padding: 22px 26px;
+  }
+
+  .lookup-panel > * {
+    width: 100%;
+    max-width: 640px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+}
+
+@media (max-width: 1240px) {
   .goal-grid {
     grid-template-columns: repeat(3, 1fr);
   }
@@ -3412,12 +3490,44 @@ code {
     padding: 26px 18px 24px;
   }
 
+  .reader-head {
+    gap: 12px 16px;
+    margin-bottom: 18px;
+  }
+
+  .reader-head h1 {
+    font-size: 22px;
+  }
+
+  .reader-head .head-actions {
+    width: 100%;
+  }
+
+  .reader-head .head-actions .btn {
+    flex: 1;
+    padding: 9px 14px;
+  }
+
   .reader-main {
-    padding: 20px 18px;
+    --reader-fs: 17px;
+    padding: 22px 18px 24px;
+  }
+
+  .rd-para {
+    margin-bottom: calc(var(--reader-fs) * 1.35);
   }
 
   .rd-para-en {
-    font-size: 16px;
+    line-height: 1.85;
+  }
+
+  .rd-para-zh {
+    font-size: 14px;
+    padding: 10px 12px;
+  }
+
+  .lookup-panel {
+    padding: 18px;
   }
 
   .goal-grid {
