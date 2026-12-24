@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import type { TouchEvent as ReactTouchEvent } from 'react';
+import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent, TouchEvent as ReactTouchEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { getDayLog, useStore } from '../store';
 import { BUILTIN_ARTICLES, LEVEL_LABELS } from '../data/articles';
@@ -40,6 +40,8 @@ export function ReaderPage() {
   selectedRef.current = selected;
   const lookupRef = useRef<HTMLElement | null>(null);
   const dragRef = useRef<{ startY: number; delta: number } | null>(null);
+  const pointerDownRef = useRef<{ x: number; y: number } | null>(null);
+  const lastPointerTypeRef = useRef('mouse');
 
   useSyncExternalStore(subscribeEcdict, getEcdictVersion);
   const ecdictStatus = getEcdictStatus();
@@ -66,6 +68,40 @@ export function ReaderPage() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [selected]);
+
+  useEffect(() => {
+    const onPointerDown = (e: PointerEvent) => {
+      const type = e.pointerType || 'mouse';
+      lastPointerTypeRef.current = type;
+      pointerDownRef.current = { x: e.clientX, y: e.clientY };
+      if (type !== 'mouse' || !selectedRef.current) return;
+      const target = e.target instanceof Element ? e.target : null;
+      if (!target) return;
+      if (target.closest('.lookup-panel') || target.closest('.rd-word')) return;
+      if (target.closest('button, a, input, textarea, select, label')) return;
+      setSelected(null);
+    };
+    const onSelectionChange = () => {
+      if (lastPointerTypeRef.current !== 'mouse' || !selectedRef.current) return;
+      const sel = window.getSelection();
+      if (!sel || sel.isCollapsed || !sel.toString().trim()) return;
+      setSelected(null);
+    };
+    const onContextMenu = (e: MouseEvent) => {
+      if (lastPointerTypeRef.current !== 'mouse' || !selectedRef.current) return;
+      const target = e.target instanceof Element ? e.target : null;
+      if (target?.closest('.lookup-panel')) return;
+      setSelected(null);
+    };
+    document.addEventListener('pointerdown', onPointerDown, true);
+    document.addEventListener('selectionchange', onSelectionChange);
+    document.addEventListener('contextmenu', onContextMenu);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown, true);
+      document.removeEventListener('selectionchange', onSelectionChange);
+      document.removeEventListener('contextmenu', onContextMenu);
+    };
+  }, []);
 
   const aiReady = isAiReady(state.settings.ai);
   const day = getDayLog(state);
@@ -124,6 +160,29 @@ export function ReaderPage() {
         window.scrollBy({ top: rect.top - anchor, behavior: 'smooth' });
       }
     });
+  };
+
+  const handleWordClick = (e: ReactMouseEvent<HTMLSpanElement>, word: string, key: string, context: string) => {
+    const down = pointerDownRef.current;
+    if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 4) return;
+    const sel = window.getSelection();
+    if (sel && !sel.isCollapsed && sel.toString().trim()) return;
+    if (selectedRef.current?.key === key) {
+      if (lastPointerTypeRef.current === 'mouse') setSelected(null);
+      else selectWord(word, key, context);
+      return;
+    }
+    selectWord(word, key, context);
+  };
+
+  const handleWordKeyDown = (e: ReactKeyboardEvent<HTMLSpanElement>, word: string, key: string, context: string) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    e.preventDefault();
+    if (selectedRef.current?.key === key) {
+      setSelected(null);
+      return;
+    }
+    selectWord(word, key, context);
   };
 
   const closeLookup = () => {
@@ -267,14 +326,17 @@ export function ReaderPage() {
                         const key = `${pi}-${si}-${ti}`;
                         const active = selected?.key === key;
                         return (
-                          <button
+                          <span
                             key={ti}
-                            type="button"
+                            role="button"
+                            tabIndex={0}
+                            aria-pressed={active}
                             className={`rd-word${active ? ' active' : ''}`}
-                            onClick={() => selectWord(part, key, sentence)}
+                            onClick={(e) => handleWordClick(e, part, key, sentence)}
+                            onKeyDown={(e) => handleWordKeyDown(e, part, key, sentence)}
                           >
                             {part}
-                          </button>
+                          </span>
                         );
                       })}
                       {si < sentences.length - 1 ? ' ' : ''}
