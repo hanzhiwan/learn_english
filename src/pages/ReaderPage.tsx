@@ -37,6 +37,7 @@ export function ReaderPage() {
 
   const selectedRef = useRef<Selection | null>(selected);
   selectedRef.current = selected;
+  const lookupRef = useRef<HTMLElement | null>(null);
 
   useSyncExternalStore(subscribeEcdict, getEcdictVersion);
   const ecdictStatus = getEcdictStatus();
@@ -97,6 +98,13 @@ export function ReaderPage() {
     setAiText(null);
     setAiError(null);
     setAiLoading(false);
+    window.requestAnimationFrame(() => {
+      const panel = lookupRef.current;
+      if (!panel) return;
+      if (panel.getBoundingClientRect().top >= window.innerHeight - 64) {
+        panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
   };
 
   const handleAiExplain = async () => {
@@ -221,7 +229,7 @@ export function ReaderPage() {
           })}
         </article>
 
-        <aside className="lookup-panel card">
+        <aside className="lookup-panel card" ref={lookupRef}>
           {!selected ? (
             <div className="lookup-empty">
               <Icon name="search" size={26} />
