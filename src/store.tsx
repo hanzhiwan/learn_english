@@ -6,6 +6,7 @@ import { loadState, saveState } from './db';
 import { computeDailyTasks, emptyDay } from './lib/daily';
 import { dateKey } from './lib/date';
 import { createNewCard, schedule } from './lib/srs';
+import { DEFAULT_THEME_PREFS, applyTheme, syncThemePrefs } from './lib/theme';
 
 export function createDefaultState(): AppState {
   return {
@@ -19,6 +20,9 @@ export function createDefaultState(): AppState {
       ai: { baseUrl: 'https://api.deepseek.com', apiKey: '', model: 'deepseek-chat' },
       ttsVoice: '',
       autoSpeak: true,
+      theme: DEFAULT_THEME_PREFS.mode,
+      nightStart: DEFAULT_THEME_PREFS.nightStart,
+      nightEnd: DEFAULT_THEME_PREFS.nightEnd,
     },
     cards: {},
     vocab: {},
@@ -119,6 +123,28 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }, 250);
     return () => window.clearTimeout(timer);
   }, [state, loaded]);
+
+  const themeMode = state.settings.theme;
+  const nightStart = state.settings.nightStart;
+  const nightEnd = state.settings.nightEnd;
+
+  useEffect(() => {
+    if (!loaded) return;
+    const prefs = { mode: themeMode, nightStart, nightEnd };
+    syncThemePrefs(prefs);
+    const refresh = () => applyTheme(prefs);
+    const timer = window.setInterval(refresh, 30000);
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    media.addEventListener('change', refresh);
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      window.clearInterval(timer);
+      media.removeEventListener('change', refresh);
+      window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, [loaded, themeMode, nightStart, nightEnd]);
 
   useEffect(() => {
     if (!loaded) return;

@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { Icon } from './Icon';
 import type { IconName } from './Icon';
 import { useStore } from '../store';
 import { streakDays } from '../lib/daily';
+import { getEffectiveTheme, subscribeTheme } from '../lib/theme';
 
 const NAV: { to: string; label: string; icon: IconName; end?: boolean }[] = [
   { to: '/', label: '今日学习', icon: 'home', end: true },
@@ -38,12 +39,20 @@ function StudyTimer() {
 }
 
 export function Layout() {
-  const { state, toastMsg } = useStore();
+  const { state, toastMsg, updateSettings, toast } = useStore();
+  const theme = useSyncExternalStore(subscribeTheme, getEffectiveTheme);
   const streak = streakDays(state);
   const vocabCount = Object.keys(state.vocab).length;
   const location = useLocation();
   const [moreOpen, setMoreOpen] = useState(false);
   const moreActive = MORE_NAV.some((item) => location.pathname === item.to || location.pathname.startsWith(item.to + '/'));
+
+  const toggleTheme = () => {
+    const next = theme === 'dark' ? 'light' : 'dark';
+    updateSettings({ theme: next });
+    toast(next === 'dark' ? '已切换到暗夜模式' : '已切换到浅色模式');
+  };
+  const themeActionLabel = theme === 'dark' ? '切换到浅色模式' : '切换到暗夜模式';
 
   useEffect(() => {
     setMoreOpen(false);
@@ -91,6 +100,10 @@ export function Layout() {
           ))}
         </nav>
         <div className="sidebar-foot">
+          <button type="button" className="side-theme" onClick={toggleTheme} title={themeActionLabel} aria-label={themeActionLabel}>
+            <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={16} />
+            <span>{theme === 'dark' ? '浅色模式' : '暗夜模式'}</span>
+          </button>
           <div className="side-stat">
             <Icon name="flame" size={16} />
             <span>
@@ -111,11 +124,16 @@ export function Layout() {
             <div className="brand-sub">拾级英语</div>
           </div>
         </div>
-        <div className="topbar-streak">
-          <Icon name="flame" size={15} />
-          <span>
-            打卡 <b>{streak}</b> 天
-          </span>
+        <div className="topbar-actions">
+          <div className="topbar-streak">
+            <Icon name="flame" size={15} />
+            <span>
+              打卡 <b>{streak}</b> 天
+            </span>
+          </div>
+          <button type="button" className="topbar-theme" onClick={toggleTheme} title={themeActionLabel} aria-label={themeActionLabel}>
+            <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={16} />
+          </button>
         </div>
       </header>
 

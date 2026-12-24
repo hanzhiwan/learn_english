@@ -59,6 +59,8 @@ export interface AiConfig {
   model: string;
 }
 
+export type ThemeMode = 'light' | 'dark' | 'auto';
+
 export interface Settings {
   dailyMinutes: number;
   newWordsPerDay: number;
@@ -68,6 +70,9 @@ export interface Settings {
   ai: AiConfig;
   ttsVoice: string;
   autoSpeak: boolean;
+  theme: ThemeMode;
+  nightStart: number;
+  nightEnd: number;
 }
 
 export interface DayLog {

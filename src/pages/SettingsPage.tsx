@@ -1,10 +1,18 @@
-import { useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type ChangeEvent } from 'react';
 import { createDefaultState, useStore } from '../store';
-import type { AiConfig, AppState } from '../types';
+import type { AiConfig, AppState, ThemeMode } from '../types';
 import { AI_PRESETS, isAiReady, testAi } from '../lib/ai';
 import { dateKey } from '../lib/date';
 import { getEnglishVoices, isTtsSupported, speak, subscribeVoices } from '../lib/tts';
+import {
+  formatMinutes,
+  getEffectiveTheme,
+  getThemeSource,
+  parseTimeToMinutes,
+  subscribeTheme,
+} from '../lib/theme';
 import { Icon } from '../components/Icon';
+import type { IconName } from '../components/Icon';
 
 interface GoalDraft {
   dailyMinutes: number;
@@ -25,6 +33,20 @@ const GOAL_FIELDS: { key: GoalKey; label: string; unit: string; min: number; max
 ];
 
 const SAMPLE_TEXT = 'Learning English step by step is the fastest way to improve. Listen, repeat, and enjoy the process.';
+
+const THEME_MODES: { value: ThemeMode; label: string; hint: string; icon: IconName }[] = [
+  { value: 'light', label: '浅色', hint: '始终使用明亮外观', icon: 'sun' },
+  { value: 'dark', label: '暗夜模式', hint: '始终使用深色外观', icon: 'moon' },
+  { value: 'auto', label: '自动切换', hint: '夜间时段自动暗夜', icon: 'clock' },
+];
+
+const THEME_SOURCE_TEXT: Record<string, string> = {
+  light: '当前：浅色 · 手动选择',
+  dark: '当前：暗夜 · 手动选择',
+  night: '当前：暗夜 · 夜间时段',
+  system: '当前：暗夜 · 跟随系统',
+  day: '当前：浅色 · 白天时段',
+};
 
 function clampGoal(draft: GoalDraft): GoalDraft {
   const out = { ...draft };
@@ -53,6 +75,20 @@ function isBackupShape(obj: unknown): obj is AppState {
 export function SettingsPage() {
   const { state, updateSettings, replaceState, resetAll, toast } = useStore();
   const defaults = createDefaultState();
+  const effectiveTheme = useSyncExternalStore(subscribeTheme, getEffectiveTheme);
+  const themeSource = useSyncExternalStore(subscribeTheme, getThemeSource);
+  const settings = state.settings;
+
+  const setNightTime = (key: 'nightStart' | 'nightEnd', raw: string) => {
+    const mins = parseTimeToMinutes(raw);
+    if (mins === null) return;
+    updateSettings(key === 'nightStart' ? { nightStart: mins } : { nightEnd: mins });
+  };
+
+  const sameNightTime = settings.nightStart === settings.nightEnd;
+  const nightRangeText = `夜间时段 ${formatMinutes(settings.nightStart)} – ${
+    settings.nightEnd <= settings.nightStart ? '次日 ' : ''
+  }${formatMinutes(settings.nightEnd)}`;
 
   const [goal, setGoal] = useState<GoalDraft>({
     dailyMinutes: state.settings.dailyMinutes,
@@ -210,9 +246,67 @@ export function SettingsPage() {
       <div className="page-head">
         <div>
           <h1>设置与数据</h1>
-          <p className="page-sub">调整每日目标、配置可选的 AI 接口与朗读语音，管理你的本地学习数据。</p>
+          <p className="page-sub">调整外观与夜间模式、每日目标，配置可选的 AI 接口与朗读语音，管理你的本地学习数据。</p>
         </div>
       </div>
+
+      <section className="card settings-card">
+        <div className="card-head">
+          <h2>外观与夜间模式</h2>
+          <span className={`pill ${effectiveTheme === 'dark' ? 'indigo' : 'blue'}`}>
+            {THEME_SOURCE_TEXT[themeSource] ?? '当前：浅色'}
+          </span>
+        </div>
+        <p className="muted">
+          选择「自动切换」后，进入夜间时段会自动使用暗夜模式，白天恢复浅色；如果设备系统已开启深色外观，白天也会跟随系统。切换立即生效，并保存在本机。
+        </p>
+        <div className="theme-options" role="radiogroup" aria-label="外观模式">
+          {THEME_MODES.map((m) => (
+            <button
+              key={m.value}
+              type="button"
+              role="radio"
+              aria-checked={settings.theme === m.value}
+              className={`theme-option${settings.theme === m.value ? ' active' : ''}`}
+              onClick={() => updateSettings({ theme: m.value })}
+            >
+              <Icon name={m.icon} size={18} />
+              <span>
+                <b>{m.label}</b>
+                <small>{m.hint}</small>
+              </span>
+            </button>
+          ))}
+        </div>
+        {settings.theme === 'auto' && (
+          <div className="night-range">
+            <label className="night-field">
+              <span>夜间开始</span>
+              <input
+                type="time"
+                value={formatMinutes(settings.nightStart)}
+                onChange={(e) => setNightTime('nightStart', e.target.value)}
+              />
+            </label>
+            <span className="night-sep" aria-hidden="true">
+              至
+            </span>
+            <label className="night-field">
+              <span>夜间结束</span>
+              <input
+                type="time"
+                value={formatMinutes(settings.nightEnd)}
+                onChange={(e) => setNightTime('nightEnd', e.target.value)}
+              />
+            </label>
+            <p className={`night-note${sameNightTime ? ' warn' : ''}`}>
+              {sameNightTime
+                ? '开始与结束时间相同，夜间自动切换不会生效。'
+                : `${nightRangeText}。跨过午夜时结束时间可以早于开始时间，例如 22:00 至 06:30。`}
+            </p>
+          </div>
+        )}
+      </section>
 
       <section className="card settings-card">
         <div className="card-head">
