@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import type { TouchEvent as ReactTouchEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { getDayLog, useStore } from '../store';
 import { BUILTIN_ARTICLES, LEVEL_LABELS } from '../data/articles';
@@ -38,6 +39,7 @@ export function ReaderPage() {
   const selectedRef = useRef<Selection | null>(selected);
   selectedRef.current = selected;
   const lookupRef = useRef<HTMLElement | null>(null);
+  const dragRef = useRef<{ startY: number; delta: number } | null>(null);
 
   useSyncExternalStore(subscribeEcdict, getEcdictVersion);
   const ecdictStatus = getEcdictStatus();
@@ -55,6 +57,15 @@ export function ReaderPage() {
     setAiError(null);
     setAiLoading(false);
   }, [articleId]);
+
+  useEffect(() => {
+    if (!selected) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSelected(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [selected]);
 
   const aiReady = isAiReady(state.settings.ai);
   const day = getDayLog(state);
@@ -100,11 +111,53 @@ export function ReaderPage() {
     setAiLoading(false);
     window.requestAnimationFrame(() => {
       const panel = lookupRef.current;
-      if (!panel) return;
-      if (panel.getBoundingClientRect().top >= window.innerHeight - 64) {
-        panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (!panel || getComputedStyle(panel).position !== 'fixed') return;
+      const active = document.querySelector('.rd-word.active');
+      if (!active) return;
+      const sheetTop = window.innerHeight - panel.offsetHeight;
+      const topbar = document.querySelector('.mobile-topbar');
+      const topbarVisible = topbar && getComputedStyle(topbar).display !== 'none';
+      const topLimit = (topbarVisible ? topbar.getBoundingClientRect().bottom : 0) + 12;
+      const rect = active.getBoundingClientRect();
+      if (rect.top < topLimit || rect.bottom > sheetTop - 16) {
+        const anchor = topLimit + Math.max(24, (sheetTop - topLimit) * 0.38);
+        window.scrollBy({ top: rect.top - anchor, behavior: 'smooth' });
       }
     });
+  };
+
+  const closeLookup = () => {
+    setSelected(null);
+  };
+
+  const clearSheetDrag = () => {
+    dragRef.current = null;
+    const panel = lookupRef.current;
+    if (panel) {
+      panel.style.transition = '';
+      panel.style.transform = '';
+    }
+  };
+
+  const handleSheetTouchStart = (e: ReactTouchEvent) => {
+    dragRef.current = { startY: e.touches[0].clientY, delta: 0 };
+    const panel = lookupRef.current;
+    if (panel) panel.style.transition = 'none';
+  };
+
+  const handleSheetTouchMove = (e: ReactTouchEvent) => {
+    const drag = dragRef.current;
+    const panel = lookupRef.current;
+    if (!drag || !panel) return;
+    drag.delta = Math.max(0, e.touches[0].clientY - drag.startY);
+    panel.style.transform = `translateY(${drag.delta}px)`;
+  };
+
+  const handleSheetTouchEnd = () => {
+    const drag = dragRef.current;
+    const shouldClose = !!drag && drag.delta > 70;
+    clearSheetDrag();
+    if (shouldClose) setSelected(null);
   };
 
   const handleAiExplain = async () => {
@@ -195,6 +248,11 @@ export function ReaderPage() {
         </div>
       </div>
 
+      <div className="reader-tip">
+        <Icon name="search" size={14} />
+        点按文中任意单词，即可查看释义并加入生词本
+      </div>
+
       <div className="reader-layout">
         <article className="card reader-main">
           {article.paragraphs.map((p, pi) => {
@@ -229,7 +287,19 @@ export function ReaderPage() {
           })}
         </article>
 
-        <aside className="lookup-panel card" ref={lookupRef}>
+        <aside className={`lookup-panel card${selected ? ' is-open' : ''}`} ref={lookupRef} aria-label="查词面板">
+          <div
+            className="lookup-sheet-bar"
+            onTouchStart={handleSheetTouchStart}
+            onTouchMove={handleSheetTouchMove}
+            onTouchEnd={handleSheetTouchEnd}
+            onTouchCancel={clearSheetDrag}
+          >
+            <span className="lookup-sheet-handle" aria-hidden="true" />
+            <button type="button" className="icon-btn lookup-sheet-close" onClick={closeLookup} aria-label="关闭查词">
+              <Icon name="x" size={18} />
+            </button>
+          </div>
           {!selected ? (
             <div className="lookup-empty">
               <Icon name="search" size={26} />
